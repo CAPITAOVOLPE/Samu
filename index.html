@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMU 192 - Despacho & Protocolos Rápidos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes Google: Inter e JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Ícones Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        samu: {
+                            red: '#E31C25',      // Vermelho Oficial SAMU
+                            redDark: '#991118',  // Vermelho Escuro para hover/bordas
+                            orange: '#F37021',   // Laranja Oficial SAMU
+                            orangeDark: '#B84E0E',
+                            black: '#000000',    // Preto Absoluto para conforto visual
+                            surface: '#0A0A0A',  // Superfície de cards ultra-escura
+                            border: '#1F1F1F',   // Bordas sutis
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilo base para garantir fundo preto absoluto e barra de rolagem discreta */
+        body {
+            background-color: #000000;
+            color: #F3F4F6;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Scrollbar para não ofuscar no escuro */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262626;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E31C25;
+        }
+
+        /* Destaque da busca inteligente */
+        mark.search-highlight {
+            background-color: rgba(243, 112, 33, 0.35);
+            color: #FFB07C;
+            border-bottom: 2px solid #F37021;
+            border-radius: 3px;
+            padding: 0 2px;
+            font-weight: 700;
+        }
+
+        /* Efeito de pulso ao copiar */
+        @keyframes copyPulse {
+            0% { transform: scale(1); border-color: #22C55E; }
+            50% { transform: scale(0.99); border-color: #4ADE80; }
+            100% { transform: scale(1); border-color: #1F1F1F; }
+        }
+        .copied-animation {
+            animation: copyPulse 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-samu-black text-gray-100 min-h-screen flex flex-col selection:bg-samu-red selection:text-white">
+
+    <!-- Cabeçalho Compacto de Plantão -->
+    <header class="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-samu-border">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Identidade Visual SAMU 192 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-samu-red to-samu-orange flex items-center justify-center shadow-lg shadow-samu-red/20 shrink-0">
+                    <i class="ph-bold ph-heartbeat text-white text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-lg tracking-tight text-white">SAMU <span class="text-samu-red">192</span></h1>
+                        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-samu-orange/15 text-samu-orange border border-samu-orange/30">
+                            Despacho Rápido
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status da Nuvem & Atalhos -->
+            <div class="flex items-center gap-3">
+                <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-samu-surface border border-samu-border text-xs text-gray-400">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span>
+                    <span id="sync-text">Conectando...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Pesquisa Inteligente + Botões E e T -->
+        <div class="max-w-5xl mx-auto px-4 pb-3">
+            <div class="flex items-stretch gap-2">
+                <!-- Input de Pesquisa / Nova Frase -->
+                <div class="relative flex-1 group">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i class="ph-bold ph-magnifying-glass text-gray-500 group-focus-within:text-samu-orange transition-colors text-lg"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        autocomplete="off"
+                        placeholder="Pesquisar protocolo ou digitar nova mensagem..." 
+                        class="w-full pl-11 pr-10 py-3 bg-samu-surface border border-samu-border rounded-xl text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none focus:border-samu-orange focus:ring-1 focus:ring-samu-orange transition-all"
+                    >
+                    <!-- Botão Limpar Texto -->
+                    <button 
+                        id="clear-search-btn" 
+                        type="button"
+                        title="Limpar campo"
+                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-white transition-colors"
+                    >
+                        <i class="ph-bold ph-x-circle text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Botão E (Adicionar Frase) -->
+                <button 
+                    id="btn-add-phrase" 
+                    type="button"
+                    title="Adicionar texto digitado na categoria selecionada"
+                    class="px-4 sm:px-5 py-3 rounded-xl bg-samu-orange hover:bg-samu-orangeDark active:scale-95 text-black font-extrabold text-sm sm:text-base flex items-center gap-1.5 transition-all shadow-lg shadow-samu-orange/15 shrink-0 cursor-pointer"
+                >
+                    <span class="font-mono text-base sm:text-lg">E</span>
+                    <span class="hidden sm:inline text-xs font-bold uppercase tracking-wide">Salvar</span>
+                </button>
+
+                <!-- Botão T (Excluir Frase) -->
+                <button 
+                    id="btn-delete-phrase" 
+                    type="button"
+                    title="Excluir frase digitada ou resultado único filtrado"
+                    class="px-4 sm:px-5 py-3 rounded-xl bg-samu-surface hover:bg-samu-red border border-samu-red/40 hover:border-samu-red active:scale-95 text-samu-red hover:text-white font-extrabold text-sm sm:text-base flex items-center gap-1.5 transition-all shrink-0 cursor-pointer"
+                >
+                    <span class="font-mono text-base sm:text-lg">T</span>
+                    <span class="hidden sm:inline text-xs font-bold uppercase tracking-wide">Excluir</span>
+                </button>
+            </div>
+            
+            <!-- Dica contextual dinâmica -->
+            <div class="flex items-center justify-between mt-1.5 px-1 text-[11px] text-gray-500">
+                <span id="helper-hint">Clique em qualquer card para copiar e somar +1 uso.</span>
+                <span id="results-count" class="font-mono text-gray-400">0 mensagens</span>
+            </div>
+        </div>
+
+        <!-- Barra de Categorias -->
+        <div class="max-w-5xl mx-auto px-4 pb-3">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="categories-bar">
+                <!-- As abas são injetadas via JavaScript -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal: Lista de Mensagens -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-4">
+        <!-- Banner de Categoria Atual / Estado -->
+        <div id="active-category-header" class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span id="category-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-samu-red"></span>
+                <h2 id="active-category-title" class="text-xs font-bold uppercase tracking-wider text-gray-400">
+                    Todas as Mensagens
+                </h2>
+            </div>
+            <button 
+                id="btn-delete-category" 
+                type="button"
+                class="hidden text-xs text-gray-500 hover:text-samu-red flex items-center gap-1 transition-colors py-1 px-2 rounded-lg hover:bg-samu-surface"
+            >
+                <i class="ph ph-trash"></i>
+                <span>Excluir Categoria</span>
+            </button>
+        </div>
+
+        <!-- Grid / Lista de Cards -->
+        <div id="messages-list" class="grid grid-cols-1 gap-2.5">
+            <!-- Cards renderizados dinamicamente -->
+        </div>
+
+        <!-- Estado Vazio -->
+        <div id="empty-state" class="hidden py-16 text-center bg-samu-surface border border-samu-border rounded-2xl px-4">
+            <div class="w-12 h-12 rounded-2xl bg-black border border-samu-border flex items-center justify-center mx-auto mb-3 text-gray-500">
+                <i class="ph ph-chat-teardrop-text text-2xl"></i>
+            </div>
+            <h3 class="text-sm font-semibold text-gray-200 mb-1">Nenhuma mensagem encontrada</h3>
+            <p id="empty-state-desc" class="text-xs text-gray-500 max-w-md mx-auto">
+                Digite uma nova mensagem na barra superior e pressione o botão <strong class="text-samu-orange">E</strong> para salvá-la nesta categoria.
+            </p>
+        </div>
+    </main>
+
+    <!-- Rodapé Discreto -->
+    <footer class="max-w-5xl w-full mx-auto px-4 py-4 border-t border-samu-border/60 text-center sm:flex sm:items-center sm:justify-between text-[11px] text-gray-600">
+        <p>Modo Noturno de Plantão (#000000) • Conforto Visual</p>
+        <p class="mt-1 sm:mt-0 font-mono">SAMU 192 • Sincronização em Tempo Real</p>
+    </footer>
+
+    <!-- Modal para Nova Categoria (Substitui prompt/alert) -->
+    <div id="modal-new-category" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-samu-surface border border-samu-border rounded-2xl w-full max-w-md p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-6 rounded-full bg-samu-orange"></span>
+                    <h3 class="font-bold text-base text-white">Nova Categoria Personalizada</h3>
+                </div>
+                <button type="button" id="close-modal-cat" class="text-gray-500 hover:text-white p-1">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400 mb-3">
+                Crie uma aba para organizar protocolos específicos do seu plantão (ex: <span class="text-gray-300">Neonatal, Trauma, Psiquiatria</span>).
+            </p>
+            <input 
+                type="text" 
+                id="new-category-input" 
+                maxlength="32"
+                placeholder="Nome da categoria..." 
+                class="w-full px-3.5 py-2.5 bg-black border border-samu-border rounded-xl text-sm text-white placeholder-gray-600 focus:outline-none focus:border-samu-orange mb-4"
+            >
+            <div class="flex justify-end gap-2">
+                <button 
+                    type="button" 
+                    id="cancel-modal-cat" 
+                    class="px-4 py-2 rounded-xl bg-black border border-samu-border text-xs font-semibold text-gray-400 hover:text-white transition-colors"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    type="button" 
+                    id="confirm-modal-cat" 
+                    class="px-4 py-2 rounded-xl bg-samu-orange hover:bg-samu-orangeDark text-black text-xs font-extrabold transition-colors"
+                >
+                    Criar Categoria
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação Personalizado (Sem window.confirm) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-samu-surface border border-samu-red/40 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-9 h-9 rounded-xl bg-samu-red/15 border border-samu-red/30 flex items-center justify-center text-samu-red shrink-0">
+                    <i class="ph-bold ph-warning text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="font-bold text-base text-white">Confirmar Exclusão</h3>
+            </div>
+            <p id="confirm-message" class="text-xs text-gray-300 leading-relaxed mb-5 bg-black p-3 rounded-xl border border-samu-border"></p>
+            <div class="flex justify-end gap-2">
+                <button 
+                    type="button" 
+                    id="confirm-cancel-btn" 
+                    class="px-4 py-2 rounded-xl bg-black border border-samu-border text-xs font-semibold text-gray-400 hover:text-white transition-colors"
+                >
+                    Cancelar
+                </button>
+                <button 
+                    type="button" 
+                    id="confirm-ok-btn" 
+                    class="px-4 py-2 rounded-xl bg-samu-red hover:bg-samu-redDark text-white text-xs font-extrabold transition-colors"
+                >
+                    Confirmar Exclusão
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Flutuante de Notificação ("Copiado!", avisos, etc.) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Firebase Realtime Database & Lógica Principal da Aplicação -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getDatabase, 
+            ref, 
+            set, 
+            remove, 
+            update, 
+            increment, 
+            onValue 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // =========================================================================
+        // 1. CONFIGURAÇÃO E INICIALIZAÇÃO DO FIREBASE (REALTIME DATABASE)
+        // =========================================================================
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyAerJxRg8JF2W2DLLCLrI7d9pIFNprMQl0",
+                authDomain: "chatcat-73364.firebaseapp.com",
+                databaseURL: "https://chatcat-73364-default-rtdb.firebaseio.com",
+                projectId: "chatcat-73364",
+                storageBucket: "chatcat-73364.firebasestorage.app",
+                messagingSenderId: "645503800079",
+                appId: "1:645503800079:web:850860c42bec8a73e0e47a",
+                measurementId: "G-1K6TJ1G44X"
+            };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // =========================================================================
+        // 2. DADOS PADRÃO INICIAIS DO SAMU (Apenas categorias, sem mensagens)
+        // =========================================================================
+        const DEFAULT_CATEGORIES = [
+            { id: 'regulacao', name: 'Regulação Médica', order: 1 },
+            { id: 'viaturas', name: 'USA / USB', order: 2 },
+            { id: 'orientacoes', name: 'Orientações', order: 3 },
+            { id: 'apoio', name: 'Endereços / Apoio', order: 4 }
+        ];
+
+        // =========================================================================
+        // 3. ESTADO DA APLICAÇÃO
+        // =========================================================================
+        let categories = [...DEFAULT_CATEGORIES];
+        let phrases = [];
+        let activeCategory = 'ALL'; // 'ALL', 'TOP10', ou ID da categoria
+        let searchQuery = '';
+        let cloudEnabled = true;
+
+        // =========================================================================
+        // 4. REFERÊNCIAS DO DOM
+        // =========================================================================
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const btnAddPhrase = document.getElementById('btn-add-phrase');
+        const btnDeletePhrase = document.getElementById('btn-delete-phrase');
+        const categoriesBar = document.getElementById('categories-bar');
+        const messagesList = document.getElementById('messages-list');
+        const emptyState = document.getElementById('empty-state');
+        const emptyStateDesc = document.getElementById('empty-state-desc');
+        const resultsCount = document.getElementById('results-count');
+        const activeCategoryTitle = document.getElementById('active-category-title');
+        const categoryIndicatorDot = document.getElementById('category-indicator-dot');
+        const btnDeleteCategory = document.getElementById('btn-delete-category');
+        const helperHint = document.getElementById('helper-hint');
+        const syncDot = document.getElementById('sync-dot');
+        const syncText = document.getElementById('sync-text');
+
+        // Modais
+        const modalNewCategory = document.getElementById('modal-new-category');
+        const newCategoryInput = document.getElementById('new-category-input');
+        const modalConfirm = document.getElementById('modal-confirm');
+
+        // =========================================================================
+        // 5. UTILITÁRIOS DE TEXTO E BUSCA INTELIGENTE
+        // =========================================================================
+        
+        /**
+         * Normaliza texto removendo acentos e convertendo para minúsculas
+         */
+        function normalizeText(str) {
+            if (!str) return '';
+            return str
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        /**
+         * Escapa caracteres HTML para evitar injeção de código
+         */
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * Destaca visualmente os termos pesquisados ignorando acentos e maiúsculas/minúsculas
+         */
+        function highlightMatches(originalText, query) {
+            const cleanQuery = query.trim();
+            if (!cleanQuery) return escapeHTML(originalText);
+
+            // Divide a pesquisa em palavras-chave únicas
+            const terms = cleanQuery
+                .split(/\s+/)
+                .map(t => normalizeText(t))
+                .filter(t => t.length > 0);
+
+            if (terms.length === 0) return escapeHTML(originalText);
+
+            // Mapeia cada caractere da string original para sua posição na string normalizada
+            const normChars = [];
+            const origIndices = [];
+            for (let i = 0; i < originalText.length; i++) {
+                const normChar = originalText[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                for (let j = 0; j < normChar.length; j++) {
+                    normChars.push(normChar[j]);
+                    origIndices.push(i);
+                }
+            }
+            const normString = normChars.join('');
+
+            // Marca os intervalos que devem receber highlight
+            const highlightMask = new Array(originalText.length).fill(false);
+
+            terms.forEach(term => {
+                let startIndex = 0;
+                while ((startIndex = normString.indexOf(term, startIndex)) !== -1) {
+                    const endIndex = startIndex + term.length - 1;
+                    const origStart = origIndices[startIndex];
+                    const origEnd = origIndices[endIndex];
+                    for (let k = origStart; k <= origEnd; k++) {
+                        highlightMask[k] = true;
+                    }
+                    startIndex += term.length;
+                }
+            });
+
+            // Constrói o HTML seguro com <mark class="search-highlight">
+            let resultHTML = '';
+            let inMark = false;
+
+            for (let i = 0; i < originalText.length; i++) {
+                if (highlightMask[i] && !inMark) {
+                    resultHTML += '<mark class="search-highlight">';
+                    inMark = true;
+                } else if (!highlightMask[i] && inMark) {
+                    resultHTML += '</mark>';
+                    inMark = false;
+                }
+                resultHTML += escapeHTML(originalText[i]);
+            }
+
+            if (inMark) {
+                resultHTML += '</mark>';
+            }
+
+            return resultHTML;
+        }
+
+        // =========================================================================
+        // 6. NOTIFICAÇÕES VISUAIS (TOAST) E MODAIS CUSTOMIZADOS
+        // =========================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-zinc-950 border-emerald-500/60 text-emerald-400 shadow-emerald-950/50',
+                info: 'bg-zinc-950 border-samu-orange/60 text-samu-orange shadow-orange-950/50',
+                danger: 'bg-zinc-950 border-samu-red/60 text-samu-red shadow-red-950/50'
+            };
+
+            const icons = {
+                success: 'ph-check-circle',
+                info: 'ph-info',
+                danger: 'ph-trash'
+            };
+
+            toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+            toast.innerHTML = `
+                <i class="ph-bold ${icons[type] || icons.success} text-lg shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Entrada suave
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Saída após 2.4 segundos
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2400);
+        }
+
+        /**
+         * Modal de confirmação assíncrono (substitui window.confirm)
+         */
+        function askConfirmation(title, message) {
+            return new Promise((resolve) => {
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modalConfirm.classList.remove('hidden');
+
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+                const cleanup = (result) => {
+                    modalConfirm.classList.add('hidden');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    resolve(result);
+                };
+
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
+        // =========================================================================
+        // 7. CÓPIA PARA ÁREA DE TRANSFERÊNCIA + CONTADOR DE USO
+        // =========================================================================
+        function copyToClipboardFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Erro ao copiar texto:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        async function handleCardClick(phraseObj, cardElement) {
+            // 1. Copia o texto
+            copyToClipboardFallback(phraseObj.text);
+
+            // 2. Feedback visual imediato no card
+            if (cardElement) {
+                cardElement.classList.remove('copied-animation');
+                void cardElement.offsetWidth; // força reflow
+                cardElement.classList.add('copied-animation');
+                
+                const badge = cardElement.querySelector('.copy-status-badge');
+                if (badge) {
+                    const originalHTML = badge.innerHTML;
+                    badge.innerHTML = `<span class="text-emerald-400 font-bold flex items-center gap-1"><i class="ph-bold ph-check"></i> Copiado!</span>`;
+                    setTimeout(() => {
+                        if (badge) badge.innerHTML = originalHTML;
+                    }, 1200);
+                }
+            }
+
+            showToast('Copiado! (+1 uso registrado)', 'success');
+
+            // 3. Incrementa +1 no contador (Nuvem + Local)
+            phraseObj.count = (phraseObj.count || 0) + 1;
+            renderMessages();
+
+            if (!cloudEnabled) return;
+            try {
+                await update(ref(db, `samu_192/phrases/${phraseObj.id}`), {
+                    count: increment(1)
+                });
+            } catch (error) {
+                console.warn('Contador atualizado localmente:', error.message);
+            }
+        }
+
+        // =========================================================================
+        // 8. SINCRONIZAÇÃO COM REALTIME DATABASE
+        // =========================================================================
+        async function seedInitialCategories() {
+            if (!cloudEnabled) return;
+            try {
+                const updates = {};
+                DEFAULT_CATEGORIES.forEach(cat => {
+                    updates[`samu_192/categories/${cat.id}`] = {
+                        name: cat.name,
+                        order: cat.order,
+                        createdAt: Date.now()
+                    };
+                });
+                await update(ref(db), updates);
+            } catch (err) {
+                console.warn('Sem permissão de escrita na nuvem, operando em modo local:', err.message);
+                cloudEnabled = false;
+                syncDot.className = 'w-2 h-2 rounded-full bg-samu-orange';
+                syncText.textContent = 'Modo Local';
+            }
+        }
+
+        function startDatabaseListeners() {
+            const categoriesRef = ref(db, 'samu_192/categories');
+            const phrasesRef = ref(db, 'samu_192/phrases');
+
+            // Listener de Categorias
+            onValue(categoriesRef, (snapshot) => {
+                const val = snapshot.val();
+                if (!val) {
+                    categories = [...DEFAULT_CATEGORIES];
+                    seedInitialCategories();
+                } else {
+                    categories = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+                    categories.sort((a, b) => (a.order || 99) - (b.order || 99));
+                }
+                syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                syncText.textContent = 'Nuvem Ativa';
+                renderCategories();
+                renderMessages();
+            }, (error) => {
+                console.warn('Erro de permissão no Realtime Database, alternando para modo local:', error.message);
+                cloudEnabled = false;
+                syncDot.className = 'w-2 h-2 rounded-full bg-samu-orange';
+                syncText.textContent = 'Modo Local';
+            });
+
+            // Listener de Frases
+            onValue(phrasesRef, (snapshot) => {
+                const val = snapshot.val();
+                if (!val) {
+                    phrases = [];
+                } else {
+                    phrases = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+                }
+                renderMessages();
+            }, (error) => {
+                console.warn('Erro ao ler frases na nuvem:', error.message);
+            });
+        }
+
+        // =========================================================================
+        // 9. OPERAÇÕES DE ADICIONAR (BOTÃO E), EXCLUIR (BOTÃO T) E CATEGORIAS
+        // =========================================================================
+        
+        /**
+         * Botão E: Salva o texto digitado na barra dentro da categoria selecionada
+         */
+        async function handleAddPhrase() {
+            const rawText = searchInput.value.trim();
+            if (!rawText) {
+                showToast('Digite uma mensagem na barra antes de apertar E.', 'info');
+                searchInput.focus();
+                return;
+            }
+
+            // Verifica duplicidade exata (normalizada)
+            const normNew = normalizeText(rawText);
+            const alreadyExists = phrases.some(p => normalizeText(p.text) === normNew);
+            if (alreadyExists) {
+                showToast('Esta mensagem já existe no banco de dados!', 'info');
+                return;
+            }
+
+            // Define a categoria de destino
+            let targetCategoryId = activeCategory;
+            if (targetCategoryId === 'ALL' || targetCategoryId === 'TOP10') {
+                targetCategoryId = categories.length > 0 ? categories[0].id : 'regulacao';
+            }
+
+            const newId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+            const newPhraseObj = {
+                id: newId,
+                text: rawText,
+                categoryId: targetCategoryId,
+                count: 0,
+                createdAt: Date.now()
+            };
+
+            // Atualiza imediatamente na tela
+            phrases.unshift(newPhraseObj);
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            
+            const catName = categories.find(c => c.id === targetCategoryId)?.name || 'Geral';
+            showToast(`Mensagem salva em "${catName}"!`, 'success');
+            renderMessages();
+
+            // Persiste no Realtime Database
+            if (!cloudEnabled) return;
+            try {
+                await set(ref(db, `samu_192/phrases/${newId}`), {
+                    text: rawText,
+                    categoryId: targetCategoryId,
+                    count: 0,
+                    createdAt: newPhraseObj.createdAt
+                });
+            } catch (error) {
+                console.warn('Salvo apenas na sessão atual (verifique regras do Realtime Database):', error.message);
+            }
+        }
+
+        /**
+         * Botão T: Remove a frase digitada ou o resultado único filtrado
+         */
+        async function handleDeletePhrase() {
+            const rawText = searchInput.value.trim();
+            const filtered = getFilteredPhrases();
+
+            let targetPhrase = null;
+
+            if (rawText) {
+                const normInput = normalizeText(rawText);
+                targetPhrase = phrases.find(p => normalizeText(p.text) === normInput);
+
+                if (!targetPhrase && filtered.length === 1) {
+                    targetPhrase = filtered[0];
+                }
+            } else if (filtered.length === 1) {
+                targetPhrase = filtered[0];
+            }
+
+            if (!targetPhrase) {
+                if (filtered.length > 1) {
+                    showToast(`Há ${filtered.length} frases filtradas. Especifique mais para excluir com T.`, 'info');
+                } else {
+                    showToast('Digite ou filtre exatamente 1 frase para excluir com o botão T.', 'info');
+                }
+                searchInput.focus();
+                return;
+            }
+
+            const confirmed = await askConfirmation(
+                'Excluir Protocolo / Mensagem?',
+                `"${targetPhrase.text}"`
+            );
+
+            if (!confirmed) return;
+
+            // Remove da interface imediatamente
+            phrases = phrases.filter(p => p.id !== targetPhrase.id);
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            showToast('Mensagem excluída com sucesso.', 'danger');
+            renderMessages();
+
+            if (!cloudEnabled) return;
+            try {
+                await remove(ref(db, `samu_192/phrases/${targetPhrase.id}`));
+            } catch (error) {
+                console.warn('Erro ao remover da nuvem:', error.message);
+            }
+        }
+
+        /**
+         * Excluir frase diretamente pelo botão lixeira no card
+         */
+        async function deleteSinglePhraseDirect(phraseObj, event) {
+            event.stopPropagation();
+
+            const confirmed = await askConfirmation(
+                'Excluir esta mensagem?',
+                `"${phraseObj.text}"`
+            );
+
+            if (!confirmed) return;
+
+            phrases = phrases.filter(p => p.id !== phraseObj.id);
+            showToast('Mensagem removida.', 'danger');
+            renderMessages();
+
+            if (!cloudEnabled) return;
+            try {
+                await remove(ref(db, `samu_192/phrases/${phraseObj.id}`));
+            } catch (error) {
+                console.warn('Erro ao remover da nuvem:', error.message);
+            }
+        }
+
+        /**
+         * Criar Nova Categoria Personalizada
+         */
+        async function handleCreateCategory() {
+            const name = newCategoryInput.value.trim();
+            if (!name) {
+                showToast('Digite um nome para a categoria.', 'info');
+                return;
+            }
+
+            const exists = categories.some(c => normalizeText(c.name) === normalizeText(name));
+            if (exists) {
+                showToast('Já existe uma categoria com esse nome.', 'info');
+                return;
+            }
+
+            const newCatId = 'cat_' + Date.now();
+            const newOrder = categories.length + 1;
+
+            categories.push({ id: newCatId, name: name, order: newOrder });
+            newCategoryInput.value = '';
+            modalNewCategory.classList.add('hidden');
+            activeCategory = newCatId;
+            showToast(`Categoria "${name}" criada!`, 'success');
+            renderCategories();
+            renderMessages();
+
+            if (!cloudEnabled) return;
+            try {
+                await set(ref(db, `samu_192/categories/${newCatId}`), {
+                    name: name,
+                    order: newOrder,
+                    createdAt: Date.now()
+                });
+            } catch (error) {
+                console.warn('Erro ao salvar categoria na nuvem:', error.message);
+            }
+        }
+
+        /**
+         * Excluir Categoria Atual (se não for fixa)
+         */
+        async function handleDeleteCurrentCategory() {
+            if (activeCategory === 'ALL' || activeCategory === 'TOP10') return;
+            const cat = categories.find(c => c.id === activeCategory);
+            if (!cat) return;
+
+            const phrasesInCat = phrases.filter(p => p.categoryId === cat.id);
+            const confirmed = await askConfirmation(
+                `Excluir categoria "${cat.name}"?`,
+                phrasesInCat.length > 0 
+                    ? `Esta categoria possui ${phrasesInCat.length} mensagem(ns). As mensagens serão movidas para "Todas" sem categoria.`
+                    : `Deseja remover a aba "${cat.name}"?`
+            );
+
+            if (!confirmed) return;
+
+            categories = categories.filter(c => c.id !== cat.id);
+            activeCategory = 'ALL';
+            showToast(`Categoria "${cat.name}" removida.`, 'danger');
+            renderCategories();
+            renderMessages();
+
+            if (!cloudEnabled) return;
+            try {
+                await remove(ref(db, `samu_192/categories/${cat.id}`));
+            } catch (error) {
+                console.warn('Erro ao remover categoria na nuvem:', error.message);
+            }
+        }
+
+        // =========================================================================
+        // 10. LÓGICA DE FILTRAGEM, ORDENAÇÃO E RENDERIZAÇÃO
+        // =========================================================================
+        
+        function getFilteredPhrases() {
+            let list = [...phrases];
+
+            // 1. Filtro por Categoria ou Aba Especial
+            if (activeCategory === 'TOP10') {
+                // Ordena da mais clicada para a menos clicada e pega as Top 10
+                list = list
+                    .filter(p => (p.count || 0) > 0)
+                    .sort((a, b) => (b.count || 0) - (a.count || 0))
+                    .slice(0, 10);
+            } else if (activeCategory !== 'ALL') {
+                list = list.filter(p => p.categoryId === activeCategory);
+            }
+
+            // 2. Filtro por Pesquisa Inteligente (ignora acentos e caixa)
+            const cleanQuery = searchQuery.trim();
+            if (cleanQuery) {
+                const searchTerms = cleanQuery
+                    .split(/\s+/)
+                    .map(t => normalizeText(t))
+                    .filter(t => t.length > 0);
+
+                list = list.filter(p => {
+                    const normPhrase = normalizeText(p.text);
+                    // Todas as palavras digitadas devem existir na frase
+                    return searchTerms.every(term => normPhrase.includes(term));
+                });
+
+                // Sobe juntas na lista priorizando quem tem mais ocorrências do termo e maior uso
+                list.sort((a, b) => {
+                    const normA = normalizeText(a.text);
+                    const normB = normalizeText(b.text);
+                    const firstTerm = searchTerms[0];
+                    const startsA = normA.startsWith(firstTerm) ? 1 : 0;
+                    const startsB = normB.startsWith(firstTerm) ? 1 : 0;
+                    if (startsB !== startsA) return startsB - startsA;
+                    return (b.count || 0) - (a.count || 0);
+                });
+            } else if (activeCategory !== 'TOP10') {
+                // Ordenação padrão: mais usadas primeiro, depois mais recentes
+                list.sort((a, b) => (b.count || 0) - (a.count || 0) || (b.createdAt || 0) - (a.createdAt || 0));
+            }
+
+            return list;
+        }
+
+        function renderCategories() {
+            categoriesBar.innerHTML = '';
+
+            // Aba Fixa 1: Todas
+            const btnAll = createCategoryTab('ALL', 'Todas', 'ph-squares-four', activeCategory === 'ALL');
+            categoriesBar.appendChild(btnAll);
+
+            // Aba Fixa 2: 🔥 Mais Usadas (Top 10)
+            const btnTop = createCategoryTab('TOP10', '🔥 Mais Usadas', null, activeCategory === 'TOP10', true);
+            categoriesBar.appendChild(btnTop);
+
+            // Divisor visual
+            const divider = document.createElement('div');
+            divider.className = 'h-5 w-[1px] bg-samu-border shrink-0 mx-0.5';
+            categoriesBar.appendChild(divider);
+
+            // Abas Dinâmicas do Banco
+            categories.forEach(cat => {
+                const tab = createCategoryTab(cat.id, cat.name, null, activeCategory === cat.id);
+                categoriesBar.appendChild(tab);
+            });
+
+            // Botão "+ Nova Categoria"
+            const btnNewCat = document.createElement('button');
+            btnNewCat.type = 'button';
+            btnNewCat.className = 'px-3 py-1.5 rounded-xl border border-dashed border-samu-orange/50 hover:border-samu-orange bg-samu-orange/5 hover:bg-samu-orange/15 text-samu-orange text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer';
+            btnNewCat.innerHTML = `<i class="ph-bold ph-plus"></i> <span>Nova Categoria</span>`;
+            btnNewCat.addEventListener('click', () => {
+                modalNewCategory.classList.remove('hidden');
+                newCategoryInput.focus();
+            });
+            categoriesBar.appendChild(btnNewCat);
+        }
+
+        function createCategoryTab(id, label, iconClass, isActive, isSpecialTop = false) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+
+            if (isActive) {
+                if (isSpecialTop) {
+                    btn.className = 'px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-samu-red to-samu-orange text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-md shadow-samu-red/20 cursor-pointer';
+                } else {
+                    btn.className = 'px-3.5 py-1.5 rounded-xl bg-samu-red text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-md shadow-samu-red/20 cursor-pointer';
+                }
+            } else {
+                btn.className = 'px-3.5 py-1.5 rounded-xl bg-samu-surface hover:bg-zinc-900 border border-samu-border text-gray-400 hover:text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer';
+            }
+
+            btn.innerHTML = `
+                ${iconClass ? `<i class="ph-bold ${iconClass} text-sm"></i>` : ''}
+                <span>${escapeHTML(label)}</span>
+            `;
+
+            btn.addEventListener('click', () => {
+                activeCategory = id;
+                renderCategories();
+                renderMessages();
+            });
+
+            return btn;
+        }
+
+        function renderMessages() {
+            const filtered = getFilteredPhrases();
+
+            // Atualiza cabeçalho da seção e botão de excluir categoria
+            if (activeCategory === 'ALL') {
+                activeCategoryTitle.textContent = 'Todas as Mensagens & Protocolos';
+                categoryIndicatorDot.className = 'w-2.5 h-2.5 rounded-full bg-samu-red';
+                btnDeleteCategory.classList.add('hidden');
+                helperHint.innerHTML = 'Ao apertar <strong class="text-samu-orange">E</strong> aqui, a frase será salva na primeira categoria.';
+            } else if (activeCategory === 'TOP10') {
+                activeCategoryTitle.textContent = '🔥 Top 10 Mais Usadas no Plantão';
+                categoryIndicatorDot.className = 'w-2.5 h-2.5 rounded-full bg-samu-orange';
+                btnDeleteCategory.classList.add('hidden');
+                helperHint.textContent = 'Ranking automático ordenado pela quantidade de cópias.';
+            } else {
+                const catObj = categories.find(c => c.id === activeCategory);
+                const catName = catObj ? catObj.name : 'Categoria';
+                activeCategoryTitle.textContent = `Categoria: ${catName}`;
+                categoryIndicatorDot.className = 'w-2.5 h-2.5 rounded-full bg-samu-orange';
+                btnDeleteCategory.classList.remove('hidden');
+                helperHint.innerHTML = `Aperte <strong class="text-samu-orange">E</strong> para salvar novas mensagens direto em <strong class="text-gray-300">${escapeHTML(catName)}</strong>.`;
+            }
+
+            resultsCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'mensagem' : 'mensagens'}`;
+
+            // Limpa lista
+            messagesList.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (activeCategory === 'TOP10' && !searchQuery) {
+                    emptyStateDesc.textContent = 'Nenhuma mensagem foi copiada ainda. Clique em qualquer card para começar a contabilizar o Top 10!';
+                } else {
+                    emptyStateDesc.innerHTML = 'Digite uma nova mensagem na barra superior e pressione o botão <strong class="text-samu-orange">E</strong> para salvá-la.';
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Renderiza cada card
+            filtered.forEach((phrase, index) => {
+                const catObj = categories.find(c => c.id === phrase.categoryId);
+                const catLabel = catObj ? catObj.name : 'Geral';
+                const count = phrase.count || 0;
+
+                const card = document.createElement('div');
+                card.className = 'group relative bg-samu-surface hover:bg-zinc-950 border border-samu-border hover:border-samu-orange/60 rounded-2xl p-3.5 sm:p-4 transition-all cursor-pointer flex items-start justify-between gap-3 select-none';
+                
+                // Ranking badge se estiver na aba TOP 10
+                const rankBadge = activeCategory === 'TOP10' 
+                    ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-samu-orange/15 border border-samu-orange/40 text-samu-orange font-mono text-xs font-extrabold shrink-0 mt-0.5">#${index + 1}</span>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-3 flex-1 min-w-0">
+                        ${rankBadge}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm sm:text-[15px] text-gray-100 leading-relaxed break-words font-medium">
+                                ${highlightMatches(phrase.text, searchQuery)}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-black border border-samu-border text-gray-400">
+                                    ${escapeHTML(catLabel)}
+                                </span>
+                                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-samu-red/10 border border-samu-red/25 text-samu-red flex items-center gap-1" title="Quantidade de vezes copiada">
+                                    <i class="ph-bold ph-fire text-xs"></i>
+                                    <span>${count} ${count === 1 ? 'uso' : 'usos'}</span>
+                                </span>
+                                <span class="copy-status-badge text-[11px] text-gray-500 group-hover:text-samu-orange transition-colors flex items-center gap-1 ml-auto sm:ml-0">
+                                    <i class="ph ph-copy"></i> Clique para copiar
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ação rápida de excluir no card -->
+                    <button 
+                        type="button" 
+                        title="Excluir esta frase"
+                        class="delete-card-btn p-2 rounded-xl text-gray-600 hover:text-samu-red hover:bg-black border border-transparent hover:border-samu-border transition-all shrink-0 opacity-70 sm:opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    >
+                        <i class="ph ph-trash text-base"></i>
+                    </button>
+                `;
+
+                // Evento de cópia no clique do card
+                card.addEventListener('click', () => handleCardClick(phrase, card));
+
+                // Evento de exclusão individual
+                const delBtn = card.querySelector('.delete-card-btn');
+                delBtn.addEventListener('click', (e) => deleteSinglePhraseDirect(phrase, e));
+
+                messagesList.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // 11. EVENTOS DE INTERFACE E TECLADO
+        // =========================================================================
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            if (searchQuery.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+            renderMessages();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            searchInput.focus();
+            renderMessages();
+        });
+
+        // Atalho Enter na barra de pesquisa: se não houver resultados, oferece salvar rapidamente
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                handleAddPhrase();
+            }
+        });
+
+        btnAddPhrase.addEventListener('click', handleAddPhrase);
+        btnDeletePhrase.addEventListener('click', handleDeletePhrase);
+        btnDeleteCategory.addEventListener('click', handleDeleteCurrentCategory);
+
+        // Eventos do Modal de Nova Categoria
+        document.getElementById('close-modal-cat').addEventListener('click', () => modalNewCategory.classList.add('hidden'));
+        document.getElementById('cancel-modal-cat').addEventListener('click', () => modalNewCategory.classList.add('hidden'));
+        document.getElementById('confirm-modal-cat').addEventListener('click', handleCreateCategory);
+        newCategoryInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleCreateCategory();
+            if (e.key === 'Escape') modalNewCategory.classList.add('hidden');
+        });
+
+        // =========================================================================
+        // 12. INICIALIZAÇÃO E AUTENTICAÇÃO FIREBASE (RULE 3)
+        // =========================================================================
+        // 12. INICIALIZAÇÃO DO APLICATIVO
+        // =========================================================================
+        renderCategories();
+        renderMessages();
+        startDatabaseListeners();
+    </script>
+</body>
+</html>
